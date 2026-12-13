@@ -8,7 +8,7 @@ A bilingual (English / Arabic), static, client-side FCFS simulator. The language
 ## Deploy to GitHub Pages
 
 1. Create a GitHub repository (for example, `fcfs-simulator`).
-2. Extract the release ZIP and upload its **contents** to the repository root, not the ZIP or an enclosing directory. Keep `index.html`, `style.css`, `script.js`, `README.md`, `test.js`, and `.nojekyll` together. The `.nojekyll` file is optional for this site; it disables Jekyll processing.
+2. Upload the project files to the repository root, not inside an enclosing directory. Keep `index.html`, `style.css`, `script.js`, `README.md`, `test.js`, and `.nojekyll` together. The `.nojekyll` file is optional for this site; it disables Jekyll processing.
 3. Commit the files to `main`. Open **Settings → Pages → Build and deployment**.
 4. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 5. Once GitHub Pages deploys, open the URL shown in Settings → Pages. A typical project URL is `https://<username>.github.io/<repository>/`.
@@ -16,7 +16,7 @@ A bilingual (English / Arabic), static, client-side FCFS simulator. The language
 No build command, backend, dependencies, or API keys are needed. All asset URLs are relative, so the site also works under a repository subpath. Node.js is only needed for optional tests.
 
 ## Run
-Extract the ZIP and open `index.html` in a modern browser. Keep `index.html`, `style.css`, and `script.js` in the same directory. No server, installation, internet, or JavaScript library is required.
+Download the project files and open `index.html` in a modern browser. Keep `index.html`, `style.css`, and `script.js` in the same directory. No server, installation, internet, or JavaScript library is required.
 
 1. Enter a unique process ID, arrival time, and burst time, or select a **Demo Scenario** and click **Load Demo** (replaces the existing inputs).
 2. Click **Step** to advance one simulated time unit, or **Run** to advance automatically. Run becomes Pause and then Resume. The delay is in real-world milliseconds and does not affect simulated time.
@@ -26,7 +26,7 @@ Extract the ZIP and open `index.html` in a modern browser. Keep `index.html`, `s
 
 ## دليل الاستخدام العربي
 
-1. افتح `index.html` بعد فك الضغط، أو افتح رابط الموقع المنشور على GitHub Pages.
+1. افتح `index.html` بعد تنزيل ملفات المشروع، أو افتح رابط الموقع المنشور على GitHub Pages.
 2. اضغط **العربية** في أعلى الصفحة للتبديل إلى الواجهة العربية واتجاه RTL. اضغط **English** للعودة إلى الإنجليزية واتجاه LTR. ويمكنك تغيير المظهر بصورة مستقلة.
 3. أضف معرّفًا فريدًا لكل عملية ووقت الوصول وزمن التنفيذ، أو اختر أحد السيناريوهات الستة واضغط **تحميل الديمو**. سيحل الديمو محل البيانات الحالية.
 4. اضغط **تشغيل** للتنفيذ التلقائي أو **خطوة** لتقديم زمن المحاكاة وحدة واحدة. استخدم الإيقاف المؤقت والاستئناف، واضبط الفاصل بين الخطوات حسب الحاجة.
@@ -35,7 +35,7 @@ Extract the ZIP and open `index.html` in a modern browser. Keep `index.html`, `s
 
 ### النشر على GitHub Pages
 
-ارفع محتويات الملف المضغوط إلى جذر مستودع GitHub، ثم اختر من إعدادات المستودع **Settings → Pages → Deploy from a branch → main → / (root)** واضغط Save. افتح الرابط الذي تعرضه GitHub بعد النشر. لا تحتاج إلى خادم أو تثبيت مكتبات.
+ارفع ملفات المشروع إلى جذر مستودع GitHub، ثم اختر من إعدادات المستودع **Settings → Pages → Deploy from a branch → main → / (root)** واضغط Save. افتح الرابط الذي تعرضه GitHub بعد النشر. لا تحتاج إلى خادم أو تثبيت مكتبات.
 
 ## File responsibilities
 - `index.html`: the original interface structure, with small additions for theme, controls and accessibility.
@@ -77,17 +77,6 @@ Gantt: P1 [0,5), P2 [5,8), P3 [8,10), Idle [10,12), P4 [12,14).
 Average TAT = 5.75; average WT = 2.75; utilization = 85.71%.
 
 ## Testing
-Optional: install Node.js and run `node test.js` in the project directory. Nine test groups passed, including 200 deterministic workloads compared against an independent FCFS formula. The UI was tested in Chromium with HTML/CSS/JS inlined because local-file and local-server navigation were blocked. All six demo presets were exercised through Step; selection, loading, reset, manual removal, reloading the preset, automatic Run, dark mode and mobile layout passed. Run/Pause/Resume, Step, Reset, duplicate ID rejection, Clear All, safe rendering of HTML-like IDs, idle intervals, theme toggling, mobile layout and lack of JavaScript errors passed. Persistent storage after a local-file reload and other browsers were not verified.
+Optional: install Node.js and run `node test.js` in the project directory. It runs nine test groups, covering the six demo workloads and 200 deterministic workloads compared against an independent FCFS formula. These tests check the scheduling logic only, not the browser interface or live hosting.
 
 Limits chosen for this educational animation: 30 processes, IDs of 1–16 characters, integer arrival times 0–1000 and burst times 1–1000. Large workloads can take a long time because each simulated time unit is displayed.
-
-### Bilingual release checks
-All nine Node.js test groups passed again after localization. Chromium tests with inlined assets verified language switching during running and stepped simulations, mirrored queue and Gantt tick positions, all six demo descriptions and loading, translated validation errors, unchanged results, theme toggling, mobile width, and no JavaScript exceptions. Preference writes were checked using simulated storage. Actual reload persistence and live GitHub Pages hosting were not verified because browser navigation is restricted in the test environment. The repository uses relative asset paths and requires no build step.
-
-## Assignment submission reminder
-The assignment also requests a short document with 3–5 important prompts actually used, the technique, reason, how the response helped or was modified, and a short reflection. All three group members should be able to explain and modify the implementation. This README is a technical guide, not a fabricated account of the group's prompts or personal reflection.
-
-Suggested next prompts to actually use for the iterative review (do not claim these were used until you use them):
-- Act as an operating-systems reviewer. Explain `admitAndDispatch()` and `step()` using the sample; check the same-arrival tie rule and the time-boundary convention.
-- Act as a QA engineer. Find a case that could expose an incorrect FCFS order or CPU utilization; calculate expected results independently and compare against the simulator.
-- Review the existing JavaScript for unnecessary complexity and suggest a small change that preserves all existing IDs, functionality and test cases.
