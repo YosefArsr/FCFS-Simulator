@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FCFS CPU Scheduling Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!--
+  =====================================================================
+  دليل الربط لزميل الـ JavaScript (IDs Contract)
+  =====================================================================
+  الإدخال:
+    #process-form        فورم إضافة عملية (اسمع لحدث submit)
+    #input-pid           اسم العملية (مثال P1)
+    #input-arrival       Arrival Time
+    #input-burst         Burst Time
+    #process-table-body  tbody: تضيف فيه صفوف العمليات المدخلة
+    #empty-message       رسالة "لا توجد عمليات" (أخفها بإضافة class="hidden")
+
+  التحكم:
+    #demo-scenario       اختيار سيناريو تجريبي
+    #btn-add-sample      تحميل السيناريو المختار
+    #btn-run             تشغيل كامل
+    #btn-step            خطوة واحدة
+    #btn-reset           إعادة
+    #speed-range         سرعة الأنيميشن (100 → 2000 ms)
+    #speed-value         نص يعرض قيمة السرعة
+
+  الحالة الحالية:
+    #current-time        الوقت الحالي
+    #current-process     العملية اللي على الـ CPU
+    #ready-queue         الطابور: ضع فيه <div class="queue-item p-color-1">P1</div>
+
+  Gantt Chart:
+    #gantt-chart         ضع فيه البلوكات:
+                         <div class="gantt-block p-color-1" style="flex-grow: BURST">P1</div>
+                         للـ Idle: <div class="gantt-block idle" style="flex-grow: N">Idle</div>
+    #gantt-times         ضع فيه علامات الوقت:
+                         <span class="gantt-tick" style="left: X%">T</span>
+
+  النتائج:
+    #results-table-body  tbody: صفوف النتائج (PID, AT, BT, CT, TAT, WT)
+    #avg-tat             متوسط Turnaround
+    #avg-wt              متوسط Waiting
+    #cpu-util            استغلال المعالج %
+
+  الألوان: p-color-1 حتى p-color-8 (كرّرها بالـ modulo لو العمليات أكثر)
+  الإخفاء: أي عنصر تضيف له class="hidden" يختفي
+  =====================================================================
+-->
+
+  <header class="site-header">
+    <h1>FCFS CPU Scheduling Simulator</h1>
+    <p class="subtitle">First-Come, First-Served &mdash; Operating Systems (CS3608)</p>
+    <button id="theme-toggle" type="button" class="btn theme-toggle" aria-label="Dark mode" aria-pressed="false">Dark Mode</button>
+  </header>
+
+  <main class="container">
+
+    <!-- ============ 1. شرح مختصر للخوارزمية ============ -->
+    <section class="card info-card">
+      <h2>How FCFS Works</h2>
+      <p>
+        The CPU executes processes in the order they <strong>arrive</strong>.
+        It is <strong>non-preemptive</strong>: once a process starts, it runs until it finishes.
+      </p>
+      <ul class="formula-list">
+        <li><span class="tag">CT</span> Completion Time = time the process finishes</li>
+        <li><span class="tag">TAT</span> Turnaround Time = CT &minus; Arrival Time</li>
+        <li><span class="tag">WT</span> Waiting Time = TAT &minus; Burst Time</li>
+        <li><span class="tag">CPU</span> Utilization = Busy Time &divide; Elapsed Time &times; 100%</li>
+      </ul>
+      <p class="hint">FCFS uses a FIFO ready queue. Processes arriving at the same time are served in the order they were added.</p>
+    </section>
+
+    <!-- ============ 2. إدخال العمليات ============ -->
+    <section class="card">
+      <h2>1. Add Processes</h2>
+
+      <form id="process-form" class="process-form">
+        <div class="form-group">
+          <label for="input-pid">Process ID</label>
+          <input type="text" id="input-pid" maxlength="16" placeholder="P1" required>
+        </div>
+        <div class="form-group">
+          <label for="input-arrival">Arrival Time</label>
+          <input type="number" id="input-arrival" min="0" max="1000" step="1" placeholder="0" required>
+        </div>
+        <div class="form-group">
+          <label for="input-burst">Burst Time</label>
+          <input type="number" id="input-burst" min="1" max="1000" step="1" placeholder="5" required>
+        </div>
+        <button type="submit" class="btn btn-primary">+ Add Process</button>
+      </form>
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <p class="hint">Up to 30 processes; integer times from 0 to 1000 (burst must be at least 1).</p>
+
+      <div class="table-wrapper">
+        <table class="data-table" aria-label="Input processes">
+          <thead>
+            <tr>
+              <th>Process</th>
+              <th>Arrival Time</th>
+              <th>Burst Time</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="process-table-body">
+            <!-- مثال صف (JS يضيفه):
+            <tr>
+              <td><span class="pid-badge p-color-1">P1</span></td>
+              <td>0</td>
+              <td>5</td>
+              <td><button class="btn btn-small btn-danger">Remove</button></td>
+            </tr>
+            -->
+          </tbody>
+        </table>
+        <p id="empty-message" class="empty-message">No processes yet. Add one above or load a demo scenario.</p>
+      </div>
+    </section>
+
+    <!-- ============ 3. أزرار التحكم ============ -->
+    <section class="card">
+      <h2>2. Controls</h2>
+      <fieldset class="demo-panel">
+        <legend>Demo Scenarios</legend>
+        <div class="demo-controls">
+          <div class="form-group">
+            <label for="demo-scenario">Scenario</label>
+            <select id="demo-scenario" aria-describedby="demo-description demo-note"></select>
+          </div>
+          <button id="btn-add-sample" type="button" class="btn btn-secondary">Load Demo</button>
+        </div>
+        <p id="demo-description" class="hint" aria-live="polite"></p>
+        <p id="demo-note" class="hint">Loading a demo replaces the current process list. You can edit it before running.</p>
+        <p id="demo-loaded" class="hint" role="status"></p>
+      </fieldset>
+      <div class="controls">
+        <button id="btn-run" class="btn btn-success">&#9654; Run</button>
+        <button id="btn-step" class="btn btn-primary">&#10140; Step</button>
+        <button id="btn-clear" class="btn btn-secondary">Clear All</button>
+        <button id="btn-reset" class="btn btn-danger">&#8634; Reset</button>
+
+        <div class="speed-control">
+          <label for="speed-range">Step delay</label>
+          <input type="range" id="speed-range" min="100" max="2000" step="100" value="800">
+          <span id="speed-value">800 ms</span>
+        </div>
+      </div>
+      <p id="sim-status" class="hint" role="status">Add processes to begin.</p>
+    </section>
+
+    <!-- ============ 4. الحالة الحالية ============ -->
+    <section class="card">
+      <h2>3. Live State</h2>
+      <div class="state-grid">
+        <div class="state-box">
+          <span class="state-label">Current Time</span>
+          <span id="current-time" class="state-value">0</span>
+        </div>
+        <div class="state-box cpu-box">
+          <span class="state-label">CPU (next interval)</span>
+          <span id="current-process" class="state-value">Idle</span>
+        </div>
+        <div class="state-box queue-box">
+          <span class="state-label">Ready Queue (front to back)</span>
+          <div id="ready-queue" class="ready-queue" role="list" aria-label="Ready queue">
+            <!-- مثال: <div class="queue-item p-color-2">P2</div> -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 5. Gantt Chart ============ -->
+    <section class="card">
+      <h2>4. Gantt Chart</h2>
+      <div class="gantt-wrapper" tabindex="0" role="region" aria-label="Scrollable Gantt chart">
+        <div id="gantt-track" class="gantt-track">
+        <div id="gantt-chart" class="gantt-chart">
+          <!-- مثال:
+          <div class="gantt-block p-color-1" style="flex-grow: 5">P1</div>
+          <div class="gantt-block idle" style="flex-grow: 2">Idle</div>
+          -->
+        </div>
+        <div id="gantt-times" class="gantt-times" aria-hidden="true">
+          <!-- مثال: <span class="gantt-tick" style="left: 0%">0</span> -->
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6. النتائج ============ -->
+    <section class="card">
+      <h2>5. Results</h2>
+      <div class="table-wrapper">
+        <table class="data-table" aria-label="Scheduling results">
+          <thead>
+            <tr>
+              <th>Process</th>
+              <th>AT</th>
+              <th>BT</th>
+              <th>CT</th>
+              <th>TAT</th>
+              <th>WT</th>
+            </tr>
+          </thead>
+          <tbody id="results-table-body">
+            <!-- صفوف النتائج يضيفها JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <p class="hint">Averages use completed processes. CPU utilization includes idle time from time zero.</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Avg Turnaround Time</span>
+          <span id="avg-tat" class="stat-value">&ndash;</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Avg Waiting Time</span>
+          <span id="avg-wt" class="stat-value">&ndash;</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">CPU Utilization</span>
+          <span id="cpu-util" class="stat-value">&ndash;</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Umm Al-Qura University &mdash; CS3608 Assignment 2</p>
+  </footer>
+
+  <!-- ملف زميل الـ JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>
